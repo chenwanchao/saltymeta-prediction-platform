@@ -1,0 +1,25 @@
+{
+  "model_name": "advanced_practical_pca95_top300_extra_trees",
+  "selection_rationale": "Practical optimized candidate balancing repeated grouped CV, held-out ROC-AUC/PR-AUC, classification metrics, biological caution, and prediction cost. It uses ESM2-8M rather than 150M because performance was similar after PCA, while cost is lower.",
+  "representation": "traditional descriptors + ESM2-8M final-layer mean-pooled embeddings reduced by PCA to 95% training variance",
+  "feature_filter": "ExtraTrees training-set importance top 300 after PCA fusion",
+  "estimator": "ExtraTreesClassifier(n_estimators=700, class_weight='balanced', max_features='sqrt')",
+  "pca_components": 53,
+  "n_selected_features": 300,
+  "metrics": {
+    "test_roc_auc": 0.7153361344537815,
+    "test_pr_auc": 0.7028959281931897,
+    "test_accuracy": 0.6612903225806451,
+    "test_balanced_accuracy": 0.6612394957983193,
+    "test_precision": 0.6166666666666667,
+    "test_recall_sensitivity": 0.6607142857142857,
+    "test_specificity": 0.6617647058823529,
+    "test_f1": 0.6379310344827587,
+    "test_mcc": 0.3211325181100087,
+    "tn": 45,
+    "fp": 23,
+    "fn": 19,
+    "tp": 37
+  },
+  "generated_at": "2026-08-26 00:07:11"
+}

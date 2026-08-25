@@ -1,0 +1,34 @@
+# SaltyMeta prediction platform
+
+SaltyMeta is a free Streamlit web interface for salty and saltiness-enhancing peptide candidate prioritization.
+
+## Model
+
+- Representation: traditional peptide descriptors plus frozen ESM2-8M mean-pooled embeddings.
+- Optimization: PCA retaining 95% training variance, top-300 feature filtering, ExtraTrees classifier.
+- Output: `salty_prediction_score` from 0 to 1. Higher values indicate stronger model-assigned salty or saltiness-enhancing potential.
+- Intended use: research screening before electronic tongue, sensory evaluation, or mechanistic validation.
+
+## Input
+
+Submit standard one-letter amino acid sequences using the 20 canonical residues:
+
+`A C D E F G H I K L M N P Q R S T V W Y`
+
+The training benchmark covered short peptides from 2 to 15 amino acids. Scores for longer sequences should be interpreted as extrapolations.
+
+## Local run
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+## Streamlit Community Cloud deployment
+
+1. Create a public GitHub repository containing this folder.
+2. In Streamlit Community Cloud, create a new app from the repository.
+3. Set the main file path to `app.py`.
+4. Deploy the app as a public free app.
+
+The first prediction may take longer because the frozen ESM2-8M model has to be downloaded and cached.
