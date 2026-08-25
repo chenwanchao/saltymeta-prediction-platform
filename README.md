@@ -2,6 +2,11 @@
 
 SaltyMeta is a free Streamlit web interface for salty and saltiness-enhancing peptide candidate prioritization.
 
+## Online app
+
+- Streamlit app: https://saltymeta-peptide-predictor.streamlit.app/
+- GitHub repository: https://github.com/chenwanchao/saltymeta-prediction-platform
+
 ## Model
 
 - Representation: traditional peptide descriptors plus frozen ESM2-8M mean-pooled embeddings.
