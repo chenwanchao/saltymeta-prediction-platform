@@ -553,7 +553,7 @@ with left:
                 data=CSV_TEMPLATE.encode("utf-8"),
                 file_name="saltymeta_sequence_template.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
             )
         with t2:
             st.download_button(
@@ -561,7 +561,7 @@ with left:
                 data=TXT_TEMPLATE.encode("utf-8"),
                 file_name="saltymeta_sequence_template.txt",
                 mime="text/plain",
-                use_container_width=True,
+                width="stretch",
             )
         st.markdown(
             '<div class="template-note">CSV template columns: <b>sequence_id</b> and <b>sequence</b>. TXT/FASTA accepts one sequence per line or FASTA records.</div>',
@@ -579,12 +579,12 @@ with left:
             f'<div class="ready-strip">{len(queries)} sequence(s) ready for prediction</div>',
             unsafe_allow_html=True,
         )
-        st.dataframe(queries.head(8), use_container_width=True, hide_index=True)
+        st.dataframe(queries.head(8), width="stretch", hide_index=True)
     else:
         st.info("No sequences loaded yet.")
 
     threshold = st.slider("Classification threshold", 0.10, 0.90, 0.50, 0.05)
-    predict_clicked = st.button("Run SaltyMeta prediction", type="primary", use_container_width=True)
+    predict_clicked = st.button("Run SaltyMeta prediction", type="primary", width="stretch")
 
 with right:
     st.markdown(
@@ -682,7 +682,7 @@ if predict_clicked:
                 "predicted_label",
                 "priority_band",
             ]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         st.download_button(
@@ -690,7 +690,7 @@ if predict_clicked:
             data=result.to_csv(index=False).encode("utf-8"),
             file_name="saltymeta_predictions.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
 st.markdown("---")
