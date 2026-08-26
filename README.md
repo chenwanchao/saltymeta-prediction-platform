@@ -35,12 +35,12 @@ The public demo accepts up to 200 sequences per run. Uploaded CSV files can use 
 The app includes an integrated virtual digestion utility for generating candidate peptides from protein sequences before SaltyMeta scoring.
 
 - Input: pasted FASTA/protein sequence or uploaded `.fasta`, `.fa`, `.txt`, or `.csv` protein file.
-- Enzymes: Trypsin, Chymotrypsin high specificity, Pepsin-like broad rule, Glu-C, Lys-C, Arg-C, Asp-N, Thermolysin-like, and CNBr.
+- Enzymes: 53 curated cleavage rules, including Pyteomics ExPASy PeptideCutter-derived rules, PSI-MS controlled-vocabulary rules, and a SaltyMeta food-protein screening rule.
 - Modes: parallel digestion of the original protein or sequential digestion in the selected enzyme order.
 - Options: missed cleavages, peptide length filter, duplicate peptide collapsing, CSV export.
 - Bridge: copy model-range digestion products directly into the SaltyMeta peptide prediction input.
 
-The virtual digestion module uses simplified deterministic cleavage rules for research screening. It should be described as an in silico candidate-generation utility, not as a full replacement for curated digestion tools such as BIOPEP-UWM or ExPASy PeptideCutter.
+The virtual digestion module uses deterministic cleavage regular-expression rules for research screening. It should be described as an in silico candidate-generation utility built on curated Pyteomics/ExPASy/PSI-MS-style rules, not as a full replacement for curated bioactive peptide resources such as BIOPEP-UWM.
 
 ## Interface update
 

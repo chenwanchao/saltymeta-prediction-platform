@@ -13,6 +13,7 @@ import streamlit as st
 
 from digestion import (
     DIGESTION_ENZYMES,
+    DIGESTION_SOURCES,
     PROTEIN_TEMPLATE,
     digest_proteins,
     parse_proteins,
@@ -193,6 +194,13 @@ st.markdown(
     }
     .rule-card strong {
         color: #12312a;
+    }
+    .rule-source {
+        color: #0f7a5f;
+        display: block;
+        font-size: 12px;
+        font-weight: 800;
+        margin-bottom: 6px;
     }
     .rule-card span {
         color: #5e6b78;
@@ -536,6 +544,7 @@ def render_enzyme_rule_cards(selected_enzymes: list[str]) -> None:
             st.markdown(
                 f"""
                 <div class="rule-card">
+                  <span class="rule-source">{rule.source}</span>
                   <strong>{rule.name}</strong>
                   <span>{rule.summary}</span>
                   <span>{rule.note}</span>
@@ -681,12 +690,12 @@ def render_digestion_tool() -> None:
 
     with right:
         st.markdown(
-            """
+            f"""
             <div class="section-panel model-panel">
               <h2>Digestion setup</h2>
               <p class="small-muted">
-              This module applies simplified deterministic cleavage rules for research screening.
-              It is intended to generate candidate peptide pools before SaltyMeta scoring and experimental validation.
+              This module applies {len(DIGESTION_ENZYMES)} curated cleavage rules from Pyteomics
+              ExPASy/PSI-MS definitions plus SaltyMeta food-protein screening rules.
               </p>
             </div>
             """,
@@ -700,11 +709,22 @@ def render_digestion_tool() -> None:
     st.markdown("### 2. Select digestion conditions")
     c1, c2 = st.columns([1.25, 0.75], gap="large")
     with c1:
+        selected_sources = st.multiselect(
+            "Rule source(s)",
+            options=DIGESTION_SOURCES,
+            default=[source for source in DIGESTION_SOURCES if source != "PSI-MS"],
+            help="ExPASy-derived rules are the default. Add PSI-MS rules for additional controlled-vocabulary definitions.",
+        )
+        enzyme_options = [
+            name for name, rule in DIGESTION_ENZYMES.items()
+            if rule.source in selected_sources
+        ]
+        default_enzymes = ["Trypsin"] if "Trypsin" in enzyme_options else enzyme_options[:1]
         enzymes = st.multiselect(
             "Enzyme(s)",
-            options=list(DIGESTION_ENZYMES),
-            default=["Trypsin"],
-            help="Select one or multiple digestion rules.",
+            options=enzyme_options,
+            default=default_enzymes,
+            help=f"Select one or multiple digestion rules. {len(enzyme_options)} rule(s) are available under the selected source filter.",
         )
         digestion_mode = st.radio(
             "Digestion mode",

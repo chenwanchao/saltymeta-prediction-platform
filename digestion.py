@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 import pandas as pd
+from pyteomics import parser as pyteomics_parser
 
 
 AA = set("ACDEFGHIKLMNPQRSTVWY")
@@ -30,57 +31,121 @@ MNEKLLDEYKQAVKELKDDDFESVRKFLAKEG
 @dataclass(frozen=True)
 class EnzymeRule:
     name: str
+    rule: str
+    source: str
     summary: str
     note: str
+    exception: str | None = None
 
 
-DIGESTION_ENZYMES: dict[str, EnzymeRule] = {
-    "Trypsin": EnzymeRule(
-        "Trypsin",
-        "C-terminal cleavage after K/R, except before P.",
-        "Common gastrointestinal and proteomics rule.",
-    ),
-    "Chymotrypsin high specificity": EnzymeRule(
-        "Chymotrypsin high specificity",
-        "C-terminal cleavage after F/W/Y, except before P.",
-        "High-specificity aromatic cleavage rule.",
-    ),
-    "Pepsin-like broad rule": EnzymeRule(
-        "Pepsin-like broad rule",
-        "C-terminal cleavage after F/L/W/Y, except before P.",
-        "Simplified screening rule for acidic pepsin-like digestion.",
-    ),
-    "Glu-C": EnzymeRule(
-        "Glu-C",
-        "C-terminal cleavage after E.",
-        "Simplified V8 protease rule.",
-    ),
-    "Lys-C": EnzymeRule(
-        "Lys-C",
-        "C-terminal cleavage after K.",
-        "Common lysine-specific endoproteinase rule.",
-    ),
-    "Arg-C": EnzymeRule(
-        "Arg-C",
-        "C-terminal cleavage after R.",
-        "Common arginine-specific rule.",
-    ),
-    "Asp-N": EnzymeRule(
-        "Asp-N",
-        "N-terminal cleavage before D.",
-        "Common aspartate N-terminal rule.",
-    ),
-    "Thermolysin-like": EnzymeRule(
-        "Thermolysin-like",
-        "N-terminal cleavage before A/F/I/L/M/V.",
-        "Simplified hydrophobic-residue rule.",
-    ),
-    "CNBr": EnzymeRule(
-        "CNBr",
-        "Chemical cleavage after M.",
-        "Cyanogen bromide chemical cleavage rule.",
-    ),
+EXPASY_SOURCE = "ExPASy PeptideCutter-derived"
+PSIMS_SOURCE = "PSI-MS"
+CUSTOM_SOURCE = "SaltyMeta custom"
+
+DISPLAY_NAME_OVERRIDES = {
+    "arg-c": "Arg-C",
+    "asp-n": "Asp-N",
+    "bnps-skatole": "BNPS-skatole",
+    "chymotrypsin high specificity": "Chymotrypsin high specificity",
+    "chymotrypsin low specificity": "Chymotrypsin low specificity",
+    "clostripain": "Clostripain",
+    "cnbr": "CNBr",
+    "enterokinase": "Enterokinase",
+    "factor xa": "Factor Xa",
+    "formic acid": "Formic acid",
+    "granzyme b": "Granzyme B",
+    "glutamyl endopeptidase": "Glutamyl endopeptidase / Glu-C",
+    "hydroxylamine": "Hydroxylamine",
+    "iodosobenzoic acid": "Iodosobenzoic acid",
+    "lysc": "Lys-C",
+    "ntcb": "NTCB",
+    "pepsin ph1.3": "Pepsin pH 1.3",
+    "pepsin ph2.0": "Pepsin pH 2.0",
+    "proteinase k": "Proteinase K",
+    "proline endopeptidase": "Proline endopeptidase",
+    "staphylococcal peptidase i": "Staphylococcal peptidase I",
+    "thermolysin": "Thermolysin",
+    "thrombin": "Thrombin",
+    "trypsin": "Trypsin",
 }
+
+HUMAN_SUMMARIES = {
+    "arg-c": "C-terminal cleavage at arginine residues.",
+    "asp-n": "N-terminal cleavage before aspartate residues.",
+    "bnps-skatole": "Chemical cleavage at tryptophan residues.",
+    "cnbr": "Chemical cleavage at methionine residues.",
+    "chymotrypsin high specificity": "High-specificity aromatic cleavage, mainly F/Y/W.",
+    "chymotrypsin low specificity": "Broader chymotrypsin rule including aromatic and selected hydrophobic residues.",
+    "enterokinase": "Cleavage after the canonical acidic enterokinase recognition motif.",
+    "factor xa": "Cleavage after the canonical Factor Xa recognition motif.",
+    "formic acid": "Chemical cleavage around aspartate residues.",
+    "glutamyl endopeptidase": "Glu-C-like cleavage at glutamate residues.",
+    "granzyme b": "Granzyme B cleavage after IEPD-like motifs.",
+    "hydroxylamine": "Chemical cleavage at N-G motifs.",
+    "iodosobenzoic acid": "Chemical cleavage at tryptophan residues.",
+    "lysc": "C-terminal cleavage at lysine residues.",
+    "ntcb": "Chemical cleavage before cysteine residues.",
+    "pepsin ph1.3": "Acidic pepsin cleavage rule for pH 1.3.",
+    "pepsin ph2.0": "Acidic pepsin cleavage rule for pH 2.0.",
+    "proline endopeptidase": "Cleavage at proline-containing recognition sites.",
+    "proteinase k": "Broad cleavage rule for Proteinase K.",
+    "staphylococcal peptidase i": "Glu-C-like cleavage rule with staphylococcal peptidase I specificity.",
+    "thermolysin": "N-terminal cleavage before selected hydrophobic residues.",
+    "thrombin": "Motif-specific thrombin cleavage rule.",
+    "trypsin": "C-terminal cleavage after K/R with curated exceptions.",
+}
+
+
+def pretty_rule_name(raw_name: str) -> str:
+    if raw_name in DISPLAY_NAME_OVERRIDES:
+        return DISPLAY_NAME_OVERRIDES[raw_name]
+    if raw_name.startswith("caspase "):
+        return raw_name.replace("caspase", "Caspase")
+    return " ".join(part.upper() if part in {"xa"} else part.capitalize() for part in raw_name.split())
+
+
+def rule_note(source: str, pattern: str) -> str:
+    return f"{source} regular-expression rule: {pattern}"
+
+
+def build_digestion_enzymes() -> dict[str, EnzymeRule]:
+    enzymes: dict[str, EnzymeRule] = {}
+    for raw_name, pattern in pyteomics_parser.expasy_rules.items():
+        if raw_name.endswith("_exception"):
+            continue
+        display_name = pretty_rule_name(raw_name)
+        enzymes[display_name] = EnzymeRule(
+            name=display_name,
+            rule=pattern,
+            source=EXPASY_SOURCE,
+            summary=HUMAN_SUMMARIES.get(raw_name, f"Curated {display_name} cleavage rule."),
+            note=rule_note(EXPASY_SOURCE, pattern),
+            exception=pyteomics_parser.expasy_rules.get(f"{raw_name}_exception"),
+        )
+
+    for raw_name, pattern in pyteomics_parser.psims_rules.items():
+        display_name = raw_name
+        label = f"PSI-MS: {display_name}" if display_name in enzymes else f"{display_name} (PSI-MS)"
+        enzymes[label] = EnzymeRule(
+            name=display_name,
+            rule=pattern,
+            source=PSIMS_SOURCE,
+            summary=f"PSI-MS controlled-vocabulary cleavage rule for {display_name}.",
+            note=rule_note(PSIMS_SOURCE, pattern),
+        )
+
+    enzymes["Pepsin-like broad rule (SaltyMeta)"] = EnzymeRule(
+        name="Pepsin-like broad rule",
+        rule="([FLWY](?=[^P]))",
+        source=CUSTOM_SOURCE,
+        summary="Simplified broad pepsin-like cleavage after F/L/W/Y, except before P.",
+        note="SaltyMeta screening rule retained for food-protein candidate generation.",
+    )
+    return dict(sorted(enzymes.items(), key=lambda item: (item[1].source, item[0].lower())))
+
+
+DIGESTION_ENZYMES: dict[str, EnzymeRule] = build_digestion_enzymes()
+DIGESTION_SOURCES = sorted({rule.source for rule in DIGESTION_ENZYMES.values()})
 
 
 def normalize_protein_sequence(raw: object) -> str:
@@ -216,90 +281,62 @@ def validate_proteins(df: pd.DataFrame, max_proteins: int, max_total_aa: int) ->
 
 
 def cleavage_sites(seq: str, enzyme: str) -> list[int]:
+    if enzyme not in DIGESTION_ENZYMES:
+        raise ValueError(f"Unsupported enzyme: {enzyme}")
+    seq = normalize_protein_sequence(seq)
     n = len(seq)
-    sites: set[int] = set()
     if n < 2:
         return []
-
-    def add_after(index: int) -> None:
-        if 0 < index + 1 < n:
-            sites.add(index + 1)
-
-    def add_before(index: int) -> None:
-        if 0 < index < n:
-            sites.add(index)
-
-    if enzyme == "Trypsin":
-        for i, aa in enumerate(seq):
-            if aa in "KR" and (i + 1 == n or seq[i + 1] != "P"):
-                add_after(i)
-    elif enzyme == "Chymotrypsin high specificity":
-        for i, aa in enumerate(seq):
-            if aa in "FWY" and (i + 1 == n or seq[i + 1] != "P"):
-                add_after(i)
-    elif enzyme == "Pepsin-like broad rule":
-        for i, aa in enumerate(seq):
-            if aa in "FLWY" and (i + 1 == n or seq[i + 1] != "P"):
-                add_after(i)
-    elif enzyme == "Glu-C":
-        for i, aa in enumerate(seq):
-            if aa == "E":
-                add_after(i)
-    elif enzyme == "Lys-C":
-        for i, aa in enumerate(seq):
-            if aa == "K":
-                add_after(i)
-    elif enzyme == "Arg-C":
-        for i, aa in enumerate(seq):
-            if aa == "R":
-                add_after(i)
-    elif enzyme == "Asp-N":
-        for i, aa in enumerate(seq):
-            if aa == "D":
-                add_before(i)
-    elif enzyme == "Thermolysin-like":
-        for i, aa in enumerate(seq):
-            if aa in "AFILMV":
-                add_before(i)
-    elif enzyme == "CNBr":
-        for i, aa in enumerate(seq):
-            if aa == "M":
-                add_after(i)
-    else:
-        raise ValueError(f"Unsupported enzyme: {enzyme}")
-
-    return sorted(sites)
+    rule = DIGESTION_ENZYMES[enzyme]
+    fragments = pyteomics_parser.icleave(
+        seq,
+        rule.rule,
+        missed_cleavages=0,
+        min_length=1,
+        max_length=n,
+        exception=rule.exception,
+        regex=True,
+    )
+    sites = {start + len(peptide) for start, peptide in fragments}
+    return sorted(site for site in sites if 0 < site < n)
 
 
 def digest_segment(record: dict, enzyme: str, missed_cleavages: int) -> list[dict]:
+    if enzyme not in DIGESTION_ENZYMES:
+        raise ValueError(f"Unsupported enzyme: {enzyme}")
     seq = record["peptide"]
-    boundaries = [0, *cleavage_sites(seq, enzyme), len(seq)]
+    rule = DIGESTION_ENZYMES[enzyme]
+    sites = cleavage_sites(seq, enzyme)
     out = []
-    for left_idx in range(len(boundaries) - 1):
-        for missed in range(missed_cleavages + 1):
-            right_idx = left_idx + missed + 1
-            if right_idx >= len(boundaries):
-                continue
-            rel_start = boundaries[left_idx]
-            rel_end = boundaries[right_idx]
-            peptide = seq[rel_start:rel_end]
-            if not peptide:
-                continue
-            start = record["start0"] + rel_start
-            end = record["start0"] + rel_end
-            previous_path = record.get("enzyme_path", "")
-            enzyme_path = f"{previous_path} > {enzyme}" if previous_path else enzyme
-            out.append(
-                {
-                    "protein_id": record["protein_id"],
-                    "enzyme_path": enzyme_path,
-                    "peptide": peptide,
-                    "length": len(peptide),
-                    "start0": start,
-                    "end0": end,
-                    "missed_cleavages": record.get("missed_cleavages", 0) + missed,
-                }
-            )
+    fragments = pyteomics_parser.icleave(
+        seq,
+        rule.rule,
+        missed_cleavages=missed_cleavages,
+        min_length=1,
+        max_length=len(seq),
+        exception=rule.exception,
+        regex=True,
+    )
+    for rel_start, peptide in fragments:
+        if not peptide:
+            continue
+        rel_end = rel_start + len(peptide)
+        missed = sum(rel_start < site < rel_end for site in sites)
+        start = record["start0"] + rel_start
+        end = record["start0"] + rel_end
+        previous_path = record.get("enzyme_path", "")
+        enzyme_path = f"{previous_path} > {enzyme}" if previous_path else enzyme
+        out.append(
+            {
+                "protein_id": record["protein_id"],
+                "enzyme_path": enzyme_path,
+                "peptide": peptide,
+                "length": len(peptide),
+                "start0": start,
+                "end0": end,
+                "missed_cleavages": record.get("missed_cleavages", 0) + missed,
+            }
+        )
     return out
 
 

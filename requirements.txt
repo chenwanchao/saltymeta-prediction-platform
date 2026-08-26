@@ -5,4 +5,5 @@ numpy>=2.0,<3
 scikit-learn==1.9.0
 joblib>=1.5,<2
 fair-esm==2.0.0
+pyteomics>=5.0,<6
 torch==2.13.0
