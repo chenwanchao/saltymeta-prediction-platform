@@ -42,9 +42,20 @@ The app includes an integrated virtual digestion utility for generating candidat
 
 The virtual digestion module uses deterministic cleavage regular-expression rules for research screening. It should be described as an in silico candidate-generation utility built on curated Pyteomics/ExPASy/PSI-MS-style rules, not as a full replacement for curated bioactive peptide resources such as BIOPEP-UWM.
 
+## Property toolkit
+
+The app also includes a companion peptide property toolkit.
+
+- Direct calculations: molecular weight, theoretical pI, net charge at user-selected pH, charge density, GRAVY, hydrophobic/polar/acidic/basic fractions, aromaticity, aliphatic index, reduced 280-nm extinction coefficient, and a simple solubility screening hint.
+- Input: pasted peptide sequences or uploaded `.csv`, `.txt`, `.fasta`, or `.fa` peptide files.
+- Output: interactive table preview and downloadable CSV.
+- External links: curated public tools for water solubility, toxicity, allergenicity, absorption/bioavailability-related screening, hemolysis, and general peptide calculations.
+
+The direct calculator is intended for standard unmodified amino-acid sequences. Specialized endpoints should be interpreted as screening evidence and, where relevant, confirmed experimentally.
+
 ## Interface update
 
-The current Streamlit interface includes a tool switch between peptide prediction and virtual digestion, prominent sequence-entry panels, batch template downloads, result-table export, and Shanghai Academy of Agricultural Sciences / SIEF logos in the top brand area.
+The current Streamlit interface includes a three-way tool switch among peptide prediction, virtual digestion, and peptide property calculation, prominent sequence-entry panels, batch template downloads, result-table export, external property-predictor links, and Shanghai Academy of Agricultural Sciences / SIEF logos in the top brand area.
 
 ## Local run
 

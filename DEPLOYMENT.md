@@ -44,3 +44,13 @@ The app was further upgraded to include an integrated virtual enzymatic digestio
 The digestion module supports FASTA/TXT/CSV protein input, parallel or sequential enzyme simulation, missed cleavage settings, peptide length filtering, duplicate peptide collapsing, and CSV export. The enzyme-rule set was expanded to 53 curated rules using Pyteomics ExPASy PeptideCutter-derived definitions, PSI-MS controlled-vocabulary definitions, and one SaltyMeta food-protein screening rule.
 
 The module is documented as a deterministic screening utility for candidate generation, not as a replacement for curated bioactive peptide resources such as BIOPEP-UWM.
+
+## Peptide property toolkit update
+
+The app was upgraded with a third integrated mode, `Property toolkit`, in the same public Streamlit interface. This keeps the platform workflow under one URL while extending SaltyMeta from salty-peptide prioritization to candidate characterization:
+
+`peptide sequence -> direct physicochemical descriptors -> optional external solubility/safety/ADME-related screening`
+
+The internal calculator reports molecular weight, theoretical pI, net charge at user-selected pH, charge density, GRAVY, hydrophobic/polar/acidic/basic fractions, aromaticity, aliphatic index, reduced 280-nm extinction coefficient, and a simple solubility screening hint. It accepts pasted sequences or CSV/TXT/FASTA uploads and exports a property table as CSV.
+
+The property page also provides curated public links for water solubility, toxicity, allergenicity, absorption/bioavailability-related screening, hemolysis, and general peptide calculators. These external tools are presented as optional screening resources because their endpoint definitions, training sets, input requirements, and availability are controlled by the respective sites.

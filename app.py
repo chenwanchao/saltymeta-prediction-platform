@@ -21,6 +21,7 @@ from digestion import (
     validate_proteins,
 )
 from features import AA, build_feature_matrix
+from properties import PROPERTY_TOOL_CATEGORIES, compute_property_table
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -208,6 +209,45 @@ st.markdown(
         font-size: 13px;
         line-height: 1.45;
         margin-top: 6px;
+    }
+    .external-tool-card {
+        border: 1px solid #dbe3ea;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 14px 15px;
+        min-height: 176px;
+        box-shadow: 0 4px 18px rgba(34, 48, 74, 0.06);
+    }
+    .external-tool-card a {
+        color: #0f7a5f;
+        font-size: 17px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+    .external-tool-card a:hover {
+        color: #0b604b;
+        text-decoration: underline;
+    }
+    .external-tool-purpose {
+        color: #253d36;
+        font-size: 13px;
+        line-height: 1.45;
+        margin: 9px 0;
+    }
+    .external-tool-meta {
+        border-top: 1px solid #edf1f5;
+        color: #63716c;
+        font-size: 12px;
+        line-height: 1.4;
+        padding-top: 9px;
+    }
+    .property-hint {
+        background: #f7fbf9;
+        border-left: 4px solid #0f7a5f;
+        color: #29443c;
+        font-size: 13px;
+        line-height: 1.5;
+        padding: 10px 0 10px 13px;
     }
     .model-panel h2 {
         color: #12312a;
@@ -784,6 +824,195 @@ def render_digestion_tool() -> None:
         st.write("Recommended downstream use: digest protein sequences, keep 2-15 aa peptides, export the candidate list, and prioritize them with SaltyMeta before experimental validation.")
 
 
+def render_external_tool_cards(tools: list[dict[str, str]]) -> None:
+    columns = st.columns(3)
+    for idx, tool in enumerate(tools):
+        with columns[idx % 3]:
+            st.markdown(
+                f"""
+                <div class="external-tool-card">
+                  <a href="{tool['url']}" target="_blank" rel="noopener noreferrer">{tool['name']}</a>
+                  <div class="external-tool-purpose">{tool['purpose']}</div>
+                  <div class="external-tool-meta"><strong>Input:</strong> {tool['input']}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def render_property_result(result: pd.DataFrame, ph: float) -> None:
+    st.markdown("### Property calculation result")
+    charge_col = f"net_charge_ph_{ph:.1f}"
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Sequences", f"{len(result):,}")
+    m2.metric("Median pI", f"{result['isoelectric_point_pi'].median():.2f}")
+    m3.metric("Median GRAVY", f"{result['gravy'].median():.2f}")
+    m4.metric("Hydrophobicity watch", str((result["solubility_screening_hint"] == "Hydrophobicity watch").sum()))
+
+    display_cols = [
+        "sequence_id",
+        "sequence",
+        "length",
+        "molecular_weight_da",
+        "isoelectric_point_pi",
+        charge_col,
+        "gravy",
+        "hydrophobic_fraction",
+        "polar_fraction",
+        "acidic_fraction",
+        "basic_fraction",
+        "aromaticity",
+        "aliphatic_index",
+        "extinction_coefficient_280_reduced",
+        "solubility_screening_hint",
+    ]
+    st.dataframe(result[display_cols], width="stretch", hide_index=True)
+    st.download_button(
+        "Download property CSV",
+        data=result.to_csv(index=False).encode("utf-8"),
+        file_name="saltymeta_peptide_properties.csv",
+        mime="text/csv",
+        width="stretch",
+    )
+
+
+def render_property_toolkit() -> None:
+    st.markdown(
+        """
+        <div class="section-panel input-focus">
+          <div class="step-heading">
+            <span class="step-pill">1</span>
+            <div>
+              <div class="step-title">Peptide property toolkit</div>
+              <div class="step-subtitle">Calculate core peptide properties locally, then open specialized tools for solubility, safety, and ADME-related checks.</div>
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.18, 0.82], gap="large")
+    with left:
+        input_source = st.radio(
+            "Property input source",
+            ["Paste sequences", "Upload file"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="property_input_source",
+        )
+        default_sequence = st.session_state.get("sequence_text", "EEE\nAVFDDKVR\nGPGG")
+        if input_source == "Paste sequences":
+            sequence_text = st.text_area(
+                "Peptide sequences for property calculation",
+                value=default_sequence,
+                height=190,
+                placeholder="EEE\nAVFDDKVR\n>candidate_3\nGPGG",
+                help="Accepted residues: A, C, D, E, F, G, H, I, K, L, M, N, P, Q, R, S, T, V, W, Y.",
+                key="property_sequence_text",
+            )
+            queries = parse_fasta_or_text(sequence_text)
+        else:
+            t1, t2 = st.columns(2)
+            with t1:
+                st.download_button(
+                    "Download property CSV template",
+                    data=CSV_TEMPLATE.encode("utf-8"),
+                    file_name="saltymeta_property_template.csv",
+                    mime="text/csv",
+                    width="stretch",
+                    key="property_csv_template",
+                )
+            with t2:
+                st.download_button(
+                    "Download property TXT/FASTA template",
+                    data=TXT_TEMPLATE.encode("utf-8"),
+                    file_name="saltymeta_property_template.txt",
+                    mime="text/plain",
+                    width="stretch",
+                    key="property_txt_template",
+                )
+            st.markdown(
+                '<div class="template-note">CSV template columns: <b>sequence_id</b> and <b>sequence</b>. TXT/FASTA accepts one sequence per line or FASTA records.</div>',
+                unsafe_allow_html=True,
+            )
+            uploaded_file = st.file_uploader(
+                "Upload peptide file for property calculation",
+                type=["csv", "txt", "fasta", "fa"],
+                accept_multiple_files=False,
+                key="property_file_upload",
+            )
+            queries = parse_uploaded_sequences(uploaded_file)
+
+        if not queries.empty:
+            st.markdown(
+                f'<div class="ready-strip">{len(queries)} sequence(s) ready for property calculation</div>',
+                unsafe_allow_html=True,
+            )
+            st.dataframe(queries.head(8), width="stretch", hide_index=True)
+        else:
+            st.info("No sequences loaded yet.")
+
+        ph = st.slider("Charge calculation pH", 0.0, 14.0, 7.0, 0.1)
+        calculate_clicked = st.button("Calculate peptide properties", type="primary", width="stretch")
+
+    with right:
+        st.markdown(
+            """
+            <div class="section-panel model-panel">
+              <h2>Integrated outputs</h2>
+              <p class="small-muted">
+              The internal calculator reports molecular weight, pI, net charge at the selected pH,
+              GRAVY, charge density, hydrophobic/polar/acidic/basic fractions, aromaticity,
+              aliphatic index, reduced 280-nm extinction coefficient, and a simple solubility screening hint.
+              </p>
+              <div class="property-hint">
+                External predictors are linked for endpoints that require dedicated models:
+                water solubility, toxicity, allergenicity, absorption or bioavailability proxies, and hemolysis.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown("### Calculation scope")
+        st.caption("The direct calculator supports standard unmodified amino-acid sequences. Use structure-based tools when termini, salts, or chemical modifications must be represented explicitly.")
+        st.markdown("### Public demo limit")
+        st.caption(f"Up to {MAX_PUBLIC_SEQUENCES} sequences per property run.")
+
+    if calculate_clicked:
+        errors = validate_queries(queries)
+        if queries.empty:
+            errors.append("Please paste sequences or upload a sequence file first.")
+        if errors:
+            for error in errors:
+                st.error(error)
+        else:
+            result = compute_property_table(queries, ph)
+            st.session_state["property_result"] = result
+            st.session_state["property_ph"] = ph
+
+    latest_property_result = st.session_state.get("property_result")
+    if isinstance(latest_property_result, pd.DataFrame) and not latest_property_result.empty:
+        latest_ph = float(st.session_state.get("property_ph", ph))
+        render_property_result(latest_property_result, latest_ph)
+
+    st.markdown("### External specialized predictors")
+    st.caption("These links are provided as free research-oriented resources or publicly accessible web tools. Availability and input limits are controlled by each external site.")
+    tabs = st.tabs(list(PROPERTY_TOOL_CATEGORIES.keys()))
+    for tab, tools in zip(tabs, PROPERTY_TOOL_CATEGORIES.values()):
+        with tab:
+            render_external_tool_cards(tools)
+
+    with st.expander("How to interpret this module", expanded=False):
+        st.write(
+            "Directly calculated properties are deterministic descriptors and are useful for comparing candidate peptides before synthesis or sensory validation. "
+            "Specialized endpoints such as toxicity, allergenicity, hemolysis, and ADME-related behavior depend on model-specific training sets and should be reported as screening evidence rather than experimental confirmation."
+        )
+        st.write(
+            "For manuscript use, describe this module as a companion candidate-characterization and external-safety-screening gateway integrated into the public SaltyMeta platform."
+        )
+
+
 model_card = load_model_card()
 metrics = model_card["metrics"]
 saas_logo = image_data_uri(SAAS_LOGO_FILE)
@@ -810,17 +1039,21 @@ st.markdown(
 
 tool_mode = st.radio(
     "SaltyMeta tool",
-    ["Peptide prediction", "Virtual digestion"],
+    ["Peptide prediction", "Virtual digestion", "Property toolkit"],
     horizontal=True,
     label_visibility="collapsed",
 )
 st.markdown(
-    '<div class="tool-note">Use <b>Peptide prediction</b> for direct salty peptide scoring, or <b>Virtual digestion</b> to generate candidate peptides from protein sequences before scoring.</div>',
+    '<div class="tool-note">Use <b>Peptide prediction</b> for direct salty peptide scoring, <b>Virtual digestion</b> to generate candidate peptides from protein sequences, or <b>Property toolkit</b> for core peptide descriptors and links to specialized property predictors.</div>',
     unsafe_allow_html=True,
 )
 
 if tool_mode == "Virtual digestion":
     render_digestion_tool()
+    st.stop()
+
+if tool_mode == "Property toolkit":
+    render_property_toolkit()
     st.stop()
 
 left, right = st.columns([1.18, 0.82], gap="large")
