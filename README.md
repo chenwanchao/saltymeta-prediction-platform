@@ -20,7 +20,19 @@ Submit standard one-letter amino acid sequences using the 20 canonical residues:
 
 `A C D E F G H I K L M N P Q R S T V W Y`
 
+The app supports both single-sequence and batch prediction:
+
+- Paste one or more peptide sequences directly into the highlighted input area.
+- Upload a `.csv`, `.txt`, `.fasta`, or `.fa` file.
+- Use `sequence_template.csv` or `sequence_template.txt` as the batch input examples.
+
 The training benchmark covered short peptides from 2 to 15 amino acids. Scores for longer sequences should be interpreted as extrapolations.
+
+The public demo accepts up to 200 sequences per run. Uploaded CSV files can use a `sequence` column and optionally a `sequence_id` column.
+
+## Interface update
+
+The current Streamlit interface includes a more prominent sequence-entry panel, batch template downloads, result-table export, and Shanghai Academy of Agricultural Sciences / SIEF logos in the top brand area.
 
 ## Local run
 

@@ -1,6 +1,6 @@
 # SaltyMeta deployment record
 
-Date: 2026-08-26
+Date: 2026-08-27
 
 ## Public resources
 
@@ -21,3 +21,16 @@ The Streamlit Community Cloud app was deployed from branch `main` with entry poi
 After fixing the cloud dependency environment to use a Python 3.14-compatible CPU PyTorch wheel, the app rendered successfully and a smoke-test peptide, `EEE`, returned a visible positive prediction with a salty prediction score of approximately `0.887`.
 
 The score is reported as a model-derived prioritization value from 0 to 1, not as a fully calibrated biochemical probability.
+
+## Interface and batch-prediction update
+
+The deployed app was upgraded after user testing to improve practical usability for laboratory members:
+
+- A prominent `Enter peptide sequences` panel now marks the main prediction entry point.
+- Users can paste sequences or upload `.csv`, `.txt`, `.fasta`, and `.fa` files.
+- Built-in CSV and TXT/FASTA templates are available for download from the app.
+- The public demo limit was increased to 200 sequences per prediction run.
+- Shanghai Academy of Agricultural Sciences and SIEF logos were added to the top brand area.
+- The PyTorch requirement was adjusted from `torch==2.13.0+cpu` to `torch==2.13.0` after dry-run dependency resolution confirmed the local-version `+cpu` spec was not available for the Python 3.12 runtime.
+
+The batch output remains exportable as `saltymeta_predictions.csv`, with sequence ID, sequence, length, model score, predicted class, and priority band.
