@@ -34,3 +34,13 @@ The deployed app was upgraded after user testing to improve practical usability 
 - The PyTorch requirement was adjusted from `torch==2.13.0+cpu` to `torch==2.13.0` after dry-run dependency resolution confirmed the local-version `+cpu` spec was not available for the Python 3.12 runtime.
 
 The batch output remains exportable as `saltymeta_predictions.csv`, with sequence ID, sequence, length, model score, predicted class, and priority band.
+
+## Virtual digestion update
+
+The app was further upgraded to include an integrated virtual enzymatic digestion utility in the same Streamlit application rather than linking to a separate app. This keeps the workflow under one public URL:
+
+`protein sequence -> virtual digestion -> candidate peptide export/copy -> SaltyMeta prediction`
+
+The digestion module supports FASTA/TXT/CSV protein input, parallel or sequential enzyme simulation, missed cleavage settings, peptide length filtering, duplicate peptide collapsing, and CSV export. The implemented enzyme-rule set includes Trypsin, Chymotrypsin high specificity, Pepsin-like broad rule, Glu-C, Lys-C, Arg-C, Asp-N, Thermolysin-like, and CNBr.
+
+The module is documented as a simplified deterministic screening utility for candidate generation, not as a replacement for curated digestion engines.

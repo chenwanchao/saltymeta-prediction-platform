@@ -30,9 +30,21 @@ The training benchmark covered short peptides from 2 to 15 amino acids. Scores f
 
 The public demo accepts up to 200 sequences per run. Uploaded CSV files can use a `sequence` column and optionally a `sequence_id` column.
 
+## Virtual digestion
+
+The app includes an integrated virtual digestion utility for generating candidate peptides from protein sequences before SaltyMeta scoring.
+
+- Input: pasted FASTA/protein sequence or uploaded `.fasta`, `.fa`, `.txt`, or `.csv` protein file.
+- Enzymes: Trypsin, Chymotrypsin high specificity, Pepsin-like broad rule, Glu-C, Lys-C, Arg-C, Asp-N, Thermolysin-like, and CNBr.
+- Modes: parallel digestion of the original protein or sequential digestion in the selected enzyme order.
+- Options: missed cleavages, peptide length filter, duplicate peptide collapsing, CSV export.
+- Bridge: copy model-range digestion products directly into the SaltyMeta peptide prediction input.
+
+The virtual digestion module uses simplified deterministic cleavage rules for research screening. It should be described as an in silico candidate-generation utility, not as a full replacement for curated digestion tools such as BIOPEP-UWM or ExPASy PeptideCutter.
+
 ## Interface update
 
-The current Streamlit interface includes a more prominent sequence-entry panel, batch template downloads, result-table export, and Shanghai Academy of Agricultural Sciences / SIEF logos in the top brand area.
+The current Streamlit interface includes a tool switch between peptide prediction and virtual digestion, prominent sequence-entry panels, batch template downloads, result-table export, and Shanghai Academy of Agricultural Sciences / SIEF logos in the top brand area.
 
 ## Local run
 

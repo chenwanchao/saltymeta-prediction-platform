@@ -11,6 +11,14 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from digestion import (
+    DIGESTION_ENZYMES,
+    PROTEIN_TEMPLATE,
+    digest_proteins,
+    parse_proteins,
+    parse_uploaded_proteins,
+    validate_proteins,
+)
 from features import AA, build_feature_matrix
 
 
@@ -23,6 +31,9 @@ SAAS_LOGO_FILE = ASSET_DIR / "saas_logo.png"
 SIEF_LOGO_FILE = ASSET_DIR / "sief_logo.jpg"
 AA_RE = re.compile(r"^[ACDEFGHIKLMNPQRSTVWY]+$")
 MAX_PUBLIC_SEQUENCES = 200
+MAX_PUBLIC_PROTEINS = 20
+MAX_PUBLIC_PROTEIN_AA = 100_000
+MAX_DIGESTION_OUTPUT = 50_000
 SEQUENCE_COLUMNS = ["sequence_id", "sequence", "length"]
 CSV_TEMPLATE = """sequence_id,sequence
 QUERY0001,EEE
@@ -35,6 +46,10 @@ EEE
 AVFDDKVR
 >QUERY0003
 GPGG
+"""
+PROTEIN_CSV_TEMPLATE = """protein_id,sequence
+protein_example_1,MKWVTFISLLFLFSSAYSRGVFRRDTHKSEIAHRFKDLGE
+protein_example_2,MNEKLLDEYKQAVKELKDDDFESVRKFLAKEG
 """
 
 
@@ -162,6 +177,29 @@ st.markdown(
         font-size: 13px;
         line-height: 1.5;
         margin-top: 4px;
+    }
+    .tool-note {
+        color: #5e6b78;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 2px 0 14px;
+    }
+    .rule-card {
+        border: 1px solid #dbe3ea;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 12px 14px;
+        min-height: 108px;
+    }
+    .rule-card strong {
+        color: #12312a;
+    }
+    .rule-card span {
+        color: #5e6b78;
+        display: block;
+        font-size: 13px;
+        line-height: 1.45;
+        margin-top: 6px;
     }
     .model-panel h2 {
         color: #12312a;
@@ -487,6 +525,245 @@ def predict(df: pd.DataFrame, threshold: float) -> pd.DataFrame:
     return out.sort_values("salty_prediction_score", ascending=False).reset_index(drop=True)
 
 
+def render_enzyme_rule_cards(selected_enzymes: list[str]) -> None:
+    if not selected_enzymes:
+        return
+    st.markdown("#### Selected cleavage rules")
+    columns = st.columns(min(3, len(selected_enzymes)))
+    for idx, enzyme in enumerate(selected_enzymes):
+        rule = DIGESTION_ENZYMES[enzyme]
+        with columns[idx % len(columns)]:
+            st.markdown(
+                f"""
+                <div class="rule-card">
+                  <strong>{rule.name}</strong>
+                  <span>{rule.summary}</span>
+                  <span>{rule.note}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def saltymeta_ready_frame(peptides: pd.DataFrame) -> pd.DataFrame:
+    if peptides.empty:
+        return empty_sequence_frame()
+    ready = peptides[["sequence_id", "peptide", "length"]].copy()
+    ready = ready.rename(columns={"peptide": "sequence"})
+    ready["sequence_id"] = [f"DIGEST{i:05d}" for i in range(1, len(ready) + 1)]
+    return ready[SEQUENCE_COLUMNS]
+
+
+def render_digestion_result(result: pd.DataFrame, protein_count: int) -> None:
+    model_range = result[(result["length"] >= 2) & (result["length"] <= 15)].copy()
+    st.markdown("### Digestion result")
+    st.caption("Latest digestion result. Re-run virtual digestion after changing protein input or digestion settings.")
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Proteins", str(protein_count))
+    m2.metric("Peptides", f"{len(result):,}")
+    m3.metric("2-15 aa candidates", f"{len(model_range):,}")
+    m4.metric("Output cap", f"{MAX_DIGESTION_OUTPUT:,}")
+
+    display_cols = [
+        "sequence_id",
+        "peptide",
+        "length",
+        "protein_id",
+        "enzyme_path",
+        "start",
+        "end",
+        "missed_cleavages",
+        "occurrences",
+    ]
+    st.dataframe(result[display_cols].head(200), width="stretch", hide_index=True)
+    st.caption("The preview shows the first 200 rows. Download the CSV for the full filtered result.")
+
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button(
+            "Download digestion CSV",
+            data=result.to_csv(index=False).encode("utf-8"),
+            file_name="saltymeta_virtual_digest_peptides.csv",
+            mime="text/csv",
+            width="stretch",
+        )
+    with d2:
+        ready = saltymeta_ready_frame(model_range.drop_duplicates("peptide").head(MAX_PUBLIC_SEQUENCES))
+        st.download_button(
+            "Download SaltyMeta-ready CSV",
+            data=ready.to_csv(index=False).encode("utf-8"),
+            file_name="saltymeta_ready_digest_peptides.csv",
+            mime="text/csv",
+            width="stretch",
+            disabled=ready.empty,
+        )
+
+    if st.button(
+        f"Copy first {min(MAX_PUBLIC_SEQUENCES, len(model_range))} model-range peptides to prediction input",
+        width="stretch",
+        disabled=model_range.empty,
+    ):
+        ready = saltymeta_ready_frame(model_range.drop_duplicates("peptide").head(MAX_PUBLIC_SEQUENCES))
+        st.session_state["sequence_text"] = "\n".join(ready["sequence"].tolist())
+        st.success("Candidate peptides were copied into the SaltyMeta prediction input. Switch back to Peptide prediction to run scoring.")
+
+
+def render_digestion_tool() -> None:
+    st.markdown(
+        """
+        <div class="section-panel input-focus">
+          <div class="step-heading">
+            <span class="step-pill">1</span>
+            <div>
+              <div class="step-title">Virtual enzymatic digestion</div>
+              <div class="step-subtitle">Digest protein sequences into candidate peptides, then export or copy model-range peptides into SaltyMeta prediction.</div>
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns([1.18, 0.82], gap="large")
+    with left:
+        source = st.radio(
+            "Protein source",
+            ["Paste FASTA/protein sequence", "Upload protein file"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+        if source == "Paste FASTA/protein sequence":
+            protein_text = st.text_area(
+                "Protein sequences",
+                value=st.session_state.get("protein_text", PROTEIN_TEMPLATE),
+                height=230,
+                placeholder=">protein_1\nMKWVTFISLLFLFSSAYSRGVFRRDTHKSEIAHRFKDLGE",
+                help="FASTA input is recommended for multiple proteins. Standard 20 amino acid residues are supported.",
+            )
+            proteins = parse_proteins(protein_text)
+        else:
+            t1, t2 = st.columns(2)
+            with t1:
+                st.download_button(
+                    "Download FASTA template",
+                    data=PROTEIN_TEMPLATE.encode("utf-8"),
+                    file_name="saltymeta_protein_digest_template.fasta",
+                    mime="text/plain",
+                    width="stretch",
+                )
+            with t2:
+                st.download_button(
+                    "Download protein CSV template",
+                    data=PROTEIN_CSV_TEMPLATE.encode("utf-8"),
+                    file_name="saltymeta_protein_digest_template.csv",
+                    mime="text/csv",
+                    width="stretch",
+                )
+            st.markdown(
+                '<div class="template-note">CSV template columns: <b>protein_id</b> and <b>sequence</b>. FASTA, TXT, FA, and CSV files are accepted.</div>',
+                unsafe_allow_html=True,
+            )
+            uploaded_protein = st.file_uploader(
+                "Upload protein sequence file",
+                type=["fasta", "fa", "txt", "csv"],
+                accept_multiple_files=False,
+            )
+            proteins = parse_uploaded_proteins(uploaded_protein)
+
+        if not proteins.empty:
+            st.markdown(
+                f'<div class="ready-strip">{len(proteins)} protein(s), {int(proteins["length"].sum()):,} total amino acids loaded</div>',
+                unsafe_allow_html=True,
+            )
+            st.dataframe(proteins.head(8), width="stretch", hide_index=True)
+        else:
+            st.info("No protein sequences loaded yet.")
+
+    with right:
+        st.markdown(
+            """
+            <div class="section-panel model-panel">
+              <h2>Digestion setup</h2>
+              <p class="small-muted">
+              This module applies simplified deterministic cleavage rules for research screening.
+              It is intended to generate candidate peptide pools before SaltyMeta scoring and experimental validation.
+              </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown("### Public digestion limit")
+        st.caption(f"Up to {MAX_PUBLIC_PROTEINS} proteins and {MAX_PUBLIC_PROTEIN_AA:,} total amino acids per run.")
+        st.markdown("### SaltyMeta model range")
+        st.caption("The downstream prediction model was trained on short peptides from 2 to 15 amino acids.")
+
+    st.markdown("### 2. Select digestion conditions")
+    c1, c2 = st.columns([1.25, 0.75], gap="large")
+    with c1:
+        enzymes = st.multiselect(
+            "Enzyme(s)",
+            options=list(DIGESTION_ENZYMES),
+            default=["Trypsin"],
+            help="Select one or multiple digestion rules.",
+        )
+        digestion_mode = st.radio(
+            "Digestion mode",
+            ["Parallel digestion", "Sequential digestion"],
+            horizontal=True,
+            help="Parallel mode digests the original protein with each enzyme independently. Sequential mode applies enzymes in the selected order.",
+        )
+    with c2:
+        missed_cleavages = st.slider("Missed cleavages", 0, 3, 0, 1)
+        length_range = st.slider("Peptide length filter", 1, 50, (2, 15), 1)
+        unique_only = st.checkbox("Collapse duplicate peptide sequences", value=True)
+
+    render_enzyme_rule_cards(enzymes)
+    run_digest = st.button("Run virtual digestion", type="primary", width="stretch")
+
+    if run_digest:
+        errors = validate_proteins(proteins, MAX_PUBLIC_PROTEINS, MAX_PUBLIC_PROTEIN_AA)
+        if not enzymes:
+            errors.append("Please select at least one enzyme.")
+        if length_range[0] > length_range[1]:
+            errors.append("Minimum peptide length cannot exceed maximum peptide length.")
+        if errors:
+            for error in errors:
+                st.error(error)
+            return
+
+        result = digest_proteins(
+            proteins=proteins,
+            enzymes=enzymes,
+            missed_cleavages=missed_cleavages,
+            min_length=length_range[0],
+            max_length=length_range[1],
+            mode=digestion_mode,
+            unique_only=unique_only,
+            max_output_peptides=MAX_DIGESTION_OUTPUT,
+        )
+        if result.empty:
+            st.warning("No peptides matched the selected digestion and length settings.")
+            st.session_state.pop("digestion_result", None)
+            return
+
+        st.session_state["digestion_result"] = result
+        st.session_state["digestion_protein_count"] = len(proteins)
+
+    latest_result = st.session_state.get("digestion_result")
+    if isinstance(latest_result, pd.DataFrame) and not latest_result.empty:
+        render_digestion_result(
+            latest_result,
+            int(st.session_state.get("digestion_protein_count", len(proteins))),
+        )
+
+    with st.expander("Scope of the virtual digestion module", expanded=False):
+        st.write(
+            "This implementation uses simplified cleavage rules to support candidate generation and platform usability. "
+            "For a manuscript, describe it as an in silico screening utility rather than a replacement for curated digestion engines such as BIOPEP-UWM or ExPASy PeptideCutter."
+        )
+        st.write("Recommended downstream use: digest protein sequences, keep 2-15 aa peptides, export the candidate list, and prioritize them with SaltyMeta before experimental validation.")
+
+
 model_card = load_model_card()
 metrics = model_card["metrics"]
 saas_logo = image_data_uri(SAAS_LOGO_FILE)
@@ -510,6 +787,21 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+tool_mode = st.radio(
+    "SaltyMeta tool",
+    ["Peptide prediction", "Virtual digestion"],
+    horizontal=True,
+    label_visibility="collapsed",
+)
+st.markdown(
+    '<div class="tool-note">Use <b>Peptide prediction</b> for direct salty peptide scoring, or <b>Virtual digestion</b> to generate candidate peptides from protein sequences before scoring.</div>',
+    unsafe_allow_html=True,
+)
+
+if tool_mode == "Virtual digestion":
+    render_digestion_tool()
+    st.stop()
 
 left, right = st.columns([1.18, 0.82], gap="large")
 
