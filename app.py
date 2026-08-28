@@ -1,28 +1,30 @@
 from __future__ import annotations
 
 import base64
+import importlib
 import io
 import json
 import re
 from pathlib import Path
 
+import digestion as digestion_module
 import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from digestion import (
-    DIGESTION_ENZYMES,
-    DIGESTION_SOURCES,
-    PROTEIN_TEMPLATE,
-    digest_proteins,
-    parse_proteins,
-    parse_uploaded_proteins,
-    validate_proteins,
-)
 from features import AA, build_feature_matrix
 from properties import PROPERTY_TOOL_CATEGORIES, compute_property_table
 
+
+digestion_module = importlib.reload(digestion_module)
+DIGESTION_ENZYMES = digestion_module.DIGESTION_ENZYMES
+DIGESTION_SOURCES = digestion_module.DIGESTION_SOURCES
+PROTEIN_TEMPLATE = digestion_module.PROTEIN_TEMPLATE
+digest_proteins = digestion_module.digest_proteins
+parse_proteins = digestion_module.parse_proteins
+parse_uploaded_proteins = digestion_module.parse_uploaded_proteins
+validate_proteins = digestion_module.validate_proteins
 
 APP_DIR = Path(__file__).resolve().parent
 MODEL_DIR = APP_DIR / "model"
