@@ -735,7 +735,7 @@ def render_digestion_tool() -> None:
               <h2>Digestion setup</h2>
               <p class="small-muted">
               This module applies {len(DIGESTION_ENZYMES)} curated cleavage rules from Pyteomics
-              ExPASy/PSI-MS definitions plus SaltyMeta food-protein screening rules.
+              ExPASy/PSI-MS definitions plus expanded plant, papaya, pineapple, and industrial food-protease screening rules.
               </p>
             </div>
             """,
@@ -753,7 +753,7 @@ def render_digestion_tool() -> None:
             "Rule source(s)",
             options=DIGESTION_SOURCES,
             default=[source for source in DIGESTION_SOURCES if source != "PSI-MS"],
-            help="ExPASy-derived rules are the default. Add PSI-MS rules for additional controlled-vocabulary definitions.",
+            help="ExPASy-derived and food/industrial protease rules are shown by default. Add PSI-MS for additional controlled-vocabulary definitions.",
         )
         enzyme_options = [
             name for name, rule in DIGESTION_ENZYMES.items()
@@ -766,6 +766,7 @@ def render_digestion_tool() -> None:
             default=default_enzymes,
             help=f"Select one or multiple digestion rules. {len(enzyme_options)} rule(s) are available under the selected source filter.",
         )
+        st.caption("Food-protein screening shortcuts: search papain, bromelain, ficin, Alcalase, alkaline protease, chymopapain, or caricain.")
         digestion_mode = st.radio(
             "Digestion mode",
             ["Parallel digestion", "Sequential digestion"],
@@ -818,7 +819,8 @@ def render_digestion_tool() -> None:
 
     with st.expander("Scope of the virtual digestion module", expanded=False):
         st.write(
-            "This implementation uses simplified cleavage rules to support candidate generation and platform usability. "
+            "This implementation uses deterministic regular-expression cleavage rules to support candidate generation and platform usability. "
+            "The expanded food/industrial protease panel covers common plant and processing enzymes such as papain, bromelain, ficin, chymopapain, caricain, and Alcalase-like alkaline proteases. "
             "For a manuscript, describe it as an in silico screening utility rather than a replacement for curated digestion engines such as BIOPEP-UWM or ExPASy PeptideCutter."
         )
         st.write("Recommended downstream use: digest protein sequences, keep 2-15 aa peptides, export the candidate list, and prioritize them with SaltyMeta before experimental validation.")

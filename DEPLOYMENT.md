@@ -41,7 +41,7 @@ The app was further upgraded to include an integrated virtual enzymatic digestio
 
 `protein sequence -> virtual digestion -> candidate peptide export/copy -> SaltyMeta prediction`
 
-The digestion module supports FASTA/TXT/CSV protein input, parallel or sequential enzyme simulation, missed cleavage settings, peptide length filtering, duplicate peptide collapsing, and CSV export. The enzyme-rule set was expanded to 53 curated rules using Pyteomics ExPASy PeptideCutter-derived definitions, PSI-MS controlled-vocabulary definitions, and one SaltyMeta food-protein screening rule.
+The digestion module supports FASTA/TXT/CSV protein input, parallel or sequential enzyme simulation, missed cleavage settings, peptide length filtering, duplicate peptide collapsing, and CSV export. The enzyme-rule set was expanded to 78 curated rules using Pyteomics ExPASy PeptideCutter-derived definitions, PSI-MS controlled-vocabulary definitions, one SaltyMeta pepsin-like screening rule, and 25 food/industrial protease rules inspired by BIOPEP-UWM, RPG, and R-PeptideCutter-style coverage. The expanded panel includes papain, fruit/stem bromelain, broad bromelain, ananain, ficin, chymopapain, caricain, papaya proteinase IV, Alcalase/alkaline protease, subtilisin-like alkaline protease, elastase variants, alpha-lytic protease, chymosin, gastricsin, enteropeptidase E, and prostasin motif rules.
 
 The module is documented as a deterministic screening utility for candidate generation, not as a replacement for curated bioactive peptide resources such as BIOPEP-UWM.
 

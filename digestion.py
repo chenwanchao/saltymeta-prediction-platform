@@ -40,6 +40,7 @@ class EnzymeRule:
 
 EXPASY_SOURCE = "ExPASy PeptideCutter-derived"
 PSIMS_SOURCE = "PSI-MS"
+FOOD_INDUSTRIAL_SOURCE = "Food/industrial proteases"
 CUSTOM_SOURCE = "SaltyMeta custom"
 
 DISPLAY_NAME_OVERRIDES = {
@@ -108,6 +109,192 @@ def rule_note(source: str, pattern: str) -> str:
     return f"{source} regular-expression rule: {pattern}"
 
 
+def add_enzyme_rule(enzymes: dict[str, EnzymeRule], rule: EnzymeRule) -> None:
+    key = rule.name
+    if key in enzymes:
+        key = f"{rule.name} ({rule.source})"
+    enzymes[key] = rule
+
+
+FOOD_INDUSTRIAL_RULES = [
+    EnzymeRule(
+        name="Papain (RPG broad)",
+        rule="(?<=[AVILFYW])[RK](?=[^V])",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Papain screening rule: cleaves after R/K when P2 is A/V/I/L/F/Y/W, excluding P1' V.",
+        note="RPG-style plant cysteine protease rule; best interpreted as candidate generation, not kinetic specificity.",
+    ),
+    EnzymeRule(
+        name="Bromelain (RPG broad)",
+        rule="[KAY]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Bromelain screening rule: preferential cleavage after K, A, or Y.",
+        note="RPG-style pineapple cysteine protease rule for broad food-protein screening.",
+    ),
+    EnzymeRule(
+        name="Ficin (RPG broad)",
+        rule="(?<=[AVILFYW])[GSEY]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Ficin screening rule: cleaves after G/S/E/Y when P2 is A/V/I/L/F/Y/W.",
+        note="RPG-style fig latex cysteine protease rule.",
+    ),
+    EnzymeRule(
+        name="ProAlanase (RPG)",
+        rule="[AP]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="ProAlanase rule: preferential cleavage after A or P.",
+        note="RPG-style sequencing-grade protease rule.",
+    ),
+    EnzymeRule(
+        name="Elastase (RPG broad)",
+        rule="[AVSGLI]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Elastase screening rule: preferential cleavage after A, V, S, G, L, or I.",
+        note="RPG-style broad elastase rule.",
+    ),
+    EnzymeRule(
+        name="Alpha-lytic protease / aLP (RPG)",
+        rule="[TASV]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Alpha-lytic protease rule: preferential cleavage after T, A, S, or V.",
+        note="RPG-style aLP rule.",
+    ),
+    EnzymeRule(
+        name="Fruit bromelain (R-PeptideCutter)",
+        rule="(?<=FV)R",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Fruit bromelain motif rule: cleavage after R in the F-V-R motif.",
+        note="R-PeptideCutter-inspired motif rule.",
+    ),
+    EnzymeRule(
+        name="Stem bromelain (R-PeptideCutter)",
+        rule="(?<=R)R",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Stem bromelain motif rule: cleavage after the second R in R-R.",
+        note="R-PeptideCutter-inspired motif rule; BIOPEP-UWM lists stem bromelain among selectable enzymes.",
+    ),
+    EnzymeRule(
+        name="Ananain (R-PeptideCutter)",
+        rule="(?<=FV)R",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Ananain motif rule: cleavage after R in the F-V-R motif.",
+        note="R-PeptideCutter-inspired pineapple cysteine protease rule.",
+    ),
+    EnzymeRule(
+        name="Papaya proteinase IV (R-PeptideCutter)",
+        rule="G",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Papaya proteinase motif rule: cleavage after G.",
+        note="R-PeptideCutter-inspired papaya protease rule.",
+    ),
+    EnzymeRule(
+        name="Chymopapain (R-PeptideCutter)",
+        rule="(?<=[AVLIFW])[RL]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Chymopapain motif rule: cleaves after R/L when P2 is A/V/L/I/F/W.",
+        note="R-PeptideCutter-inspired papaya protease rule.",
+    ),
+    EnzymeRule(
+        name="Caricain (R-PeptideCutter)",
+        rule="(?<=[AVLIFYW])[RL]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Caricain motif rule: cleaves after R/L when P2 is A/V/L/I/F/Y/W.",
+        note="R-PeptideCutter-inspired papaya protease rule.",
+    ),
+    EnzymeRule(
+        name="Chymosin (R-PeptideCutter)",
+        rule="[SF](?=[MA])",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Chymosin motif rule: cleavage after S/F when followed by M or A.",
+        note="R-PeptideCutter-inspired dairy protease rule; use as a simplified screening approximation.",
+    ),
+    EnzymeRule(
+        name="Gastricsin (R-PeptideCutter)",
+        rule="Y",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Gastricsin motif rule: cleavage after Y.",
+        note="R-PeptideCutter-inspired gastric aspartic protease rule.",
+    ),
+    EnzymeRule(
+        name="Chymotrypsinogen B1 (R-PeptideCutter)",
+        rule="[FLWY]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Chymotrypsinogen B1 motif rule: cleavage after F, L, W, or Y.",
+        note="R-PeptideCutter-inspired rule.",
+    ),
+    EnzymeRule(
+        name="Chymotrypsinogen C (R-PeptideCutter)",
+        rule="[FMLWYNQ]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Chymotrypsinogen C motif rule: cleavage after F, M, L, W, Y, N, or Q.",
+        note="R-PeptideCutter-inspired rule.",
+    ),
+    EnzymeRule(
+        name="Pancreatic enteropeptidase E (R-PeptideCutter)",
+        rule="A",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Pancreatic enteropeptidase E motif rule: cleavage after A.",
+        note="R-PeptideCutter-inspired rule.",
+    ),
+    EnzymeRule(
+        name="Enteropeptidase E (R-PeptideCutter)",
+        rule="K(?=I)",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Enteropeptidase E motif rule: cleavage after K when followed by I.",
+        note="R-PeptideCutter-inspired motif rule.",
+    ),
+    EnzymeRule(
+        name="Prostasin (R-PeptideCutter)",
+        rule="(?<=RKR)K(?=ISGK)",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Prostasin high-specificity motif rule: cleavage after K in R-K-R-K-I-S-G-K.",
+        note="R-PeptideCutter-inspired high-specificity motif rule.",
+    ),
+    EnzymeRule(
+        name="Elastase 1 (R-PeptideCutter)",
+        rule="A",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Elastase 1 motif rule: cleavage after A.",
+        note="R-PeptideCutter-inspired rule.",
+    ),
+    EnzymeRule(
+        name="Elastase 2 / neutrophil elastase (R-PeptideCutter)",
+        rule="[AV]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Elastase 2 motif rule: cleavage after A or V.",
+        note="R-PeptideCutter-inspired rule.",
+    ),
+    EnzymeRule(
+        name="Alcalase / alkaline protease (broad food rule)",
+        rule="[AEFILMVWY]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Alcalase-like broad screening rule: cleavage after selected small, hydrophobic, aromatic, and E residues.",
+        note="Food-industry alkaline proteases are broad-specificity enzymes; this rule is for hypothesis generation.",
+    ),
+    EnzymeRule(
+        name="Alkaline protease (E/M/L screening rule)",
+        rule="[EML]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Alkaline protease screening rule emphasizing reported E, M, and L target residues.",
+        note="Use together with the broad Alcalase-like rule when prioritizing candidate hydrolysate peptides.",
+    ),
+    EnzymeRule(
+        name="Subtilisin-like alkaline protease",
+        rule="[AFILMVWY]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Subtilisin-like screening rule: cleavage after hydrophobic/aromatic residues plus A.",
+        note="Approximate rule for industrial alkaline serine protease candidate generation.",
+    ),
+    EnzymeRule(
+        name="Actinase E-like protease",
+        rule="[DE]",
+        source=FOOD_INDUSTRIAL_SOURCE,
+        summary="Actinase E-like screening rule: cleavage after D or E.",
+        note="Food/bioprocess protease screening approximation.",
+    ),
+]
+
+
 def build_digestion_enzymes() -> dict[str, EnzymeRule]:
     enzymes: dict[str, EnzymeRule] = {}
     for raw_name, pattern in pyteomics_parser.expasy_rules.items():
@@ -141,6 +328,8 @@ def build_digestion_enzymes() -> dict[str, EnzymeRule]:
         summary="Simplified broad pepsin-like cleavage after F/L/W/Y, except before P.",
         note="SaltyMeta screening rule retained for food-protein candidate generation.",
     )
+    for rule in FOOD_INDUSTRIAL_RULES:
+        add_enzyme_rule(enzymes, rule)
     return dict(sorted(enzymes.items(), key=lambda item: (item[1].source, item[0].lower())))
 
 
