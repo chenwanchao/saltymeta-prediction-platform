@@ -1033,7 +1033,7 @@ st.markdown(
         <div class="brand-copy">
           <div class="brand-kicker">Shanghai Academy of Agricultural Sciences · SIEF</div>
           <h1>SaltyMeta</h1>
-          <p>Freely accessible salty and saltiness-enhancing peptide prediction for research-use candidate prioritization.</p>
+          <p>AI-guided discovery of saltiness-related peptides with potential to enable sodium reduction while preserving sensory saltiness.</p>
         </div>
       </div>
     </div>
@@ -1048,7 +1048,7 @@ tool_mode = st.radio(
     label_visibility="collapsed",
 )
 st.markdown(
-    '<div class="tool-note">Use <b>Peptide prediction</b> for direct salty peptide scoring, <b>Virtual digestion</b> to generate candidate peptides from protein sequences, or <b>Property toolkit</b> for core peptide descriptors and links to specialized property predictors.</div>',
+    '<div class="tool-note">Freely accessible for research-use candidate prioritization. Use <b>Peptide prediction</b> for direct salty peptide scoring, <b>Virtual digestion</b> to generate candidate peptides from protein sequences, or <b>Property toolkit</b> for core peptide descriptors and links to specialized property predictors.</div>',
     unsafe_allow_html=True,
 )
 

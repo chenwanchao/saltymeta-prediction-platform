@@ -1,5 +1,7 @@
 # SaltyMeta prediction platform
 
+Mission: AI-guided discovery of saltiness-related peptides with potential to enable sodium reduction while preserving sensory saltiness.
+
 SaltyMeta is a free Streamlit web interface for salty and saltiness-enhancing peptide candidate prioritization.
 
 ## Online app
